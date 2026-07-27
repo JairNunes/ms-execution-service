@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: execution-config
+  namespace: execution-service
+data:
+  PORT: '3000'
+  NODE_ENV: 'production'
+  LOG_LEVEL: 'info'
+  MESSAGING_DRIVER: 'awssqs'
+  AWS_REGION: 'us-east-1'
+  AUTO_ADVANCE_MS: '0'
+  EXECUTION_EVENTS_TOPIC_ARN: 'arn:aws:sns:us-east-1:000000000000:execution-events'
+  EXECUTION_COMMANDS_QUEUE_URL: 'https://sqs.us-east-1.amazonaws.com/000000000000/execution-commands'
