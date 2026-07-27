@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+  execution-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: execution-service
+    ports:
+      - '3000:3000'
+    environment:
+      - PORT=3000
+      - NODE_ENV=production
+      - MONGODB_URI=mongodb://mongo:27017/execution
+      - MESSAGING_DRIVER=awssqs
+      - AWS_REGION=us-east-1
+      - AWS_ENDPOINT_URL=http://localstack:4566
+      - AWS_ACCESS_KEY_ID=test
+      - AWS_SECRET_ACCESS_KEY=test
+      - EXECUTION_EVENTS_TOPIC_ARN=arn:aws:sns:us-east-1:000000000000:execution-events
+      - EXECUTION_COMMANDS_QUEUE_URL=http://localstack:4566/000000000000/execution-commands
+      - AUTO_ADVANCE_MS=0
+    depends_on:
+      mongo:
+        condition: service_healthy
+      localstack:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - saga-net
+
+  mongo:
+    image: mongo:7
+    container_name: execution-mongo
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ['CMD', 'mongosh', '--eval', "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - saga-net
+
+  localstack:
+    image: localstack/localstack:3
+    container_name: execution-localstack
+    ports:
+      - '4566:4566'
+    environment:
+      - SERVICES=sns,sqs
+      - DEBUG=0
+    volumes:
+      - './scripts/localstack-init.sh:/etc/localstack/init/ready.d/init.sh'
+    restart: unless-stopped
+    networks:
+      - saga-net
+
+volumes:
+  mongodata:
+
+networks:
+  saga-net:
+    driver: bridge
