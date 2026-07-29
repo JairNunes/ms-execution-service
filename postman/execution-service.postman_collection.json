@@ -1,0 +1,74 @@
+{
+  "info": {
+    "name": "FIAP F04 - Execution Service",
+    "description": "Endpoints REST do Execution Service (fila de execução, participante do Saga). Consome comandos via SNS/SQS; estes endpoints controlam a esteira para a demo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "serviceOrderId", "value": "so-demo-1" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/health", "host": ["{{baseUrl}}"], "path": ["health"] }
+      }
+    },
+    {
+      "name": "Listar fila de execução",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/executions", "host": ["{{baseUrl}}"], "path": ["executions"] }
+      }
+    },
+    {
+      "name": "Consultar job por OS",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/executions/{{serviceOrderId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["executions", "{{serviceOrderId}}"]
+        }
+      }
+    },
+    {
+      "name": "Avançar esteira (advance)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "x-correlation-id", "value": "demo-corr-1" }],
+        "url": {
+          "raw": "{{baseUrl}}/executions/{{serviceOrderId}}/advance",
+          "host": ["{{baseUrl}}"],
+          "path": ["executions", "{{serviceOrderId}}", "advance"]
+        },
+        "description": "Queued->InProgress->Completed. Ao atingir Completed publica execution.completed."
+      }
+    },
+    {
+      "name": "Forçar falha (fail)",
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "x-correlation-id", "value": "demo-corr-1" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"reason\": \"peça indisponível na bancada\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/executions/{{serviceOrderId}}/fail",
+          "host": ["{{baseUrl}}"],
+          "path": ["executions", "{{serviceOrderId}}", "fail"]
+        },
+        "description": "Publica execution.failed -> orquestrador dispara compensação (refund + cancel quote)."
+      }
+    }
+  ]
+}
