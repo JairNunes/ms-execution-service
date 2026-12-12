@@ -19,7 +19,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0 # Sonar precisa do histórico para blame
+          fetch-depth: 0 # Sonar needs the full history for blame
 
       - uses: actions/setup-node@v4
         with:
@@ -32,7 +32,7 @@ jobs:
         run: npm run lint
 
       - name: Test (coverage)
-        # mongodb-memory-server baixa o binário do Mongo on the fly (in-memory, sem serviço)
+        # mongodb-memory-server downloads the MongoDB binary on the fly (in-memory, no service container)
         run: npm test -- --coverage
 
       - name: BDD
@@ -53,26 +53,33 @@ jobs:
     runs-on: ubuntu-latest
     needs: build-test
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
     steps:
+      # Optional job: every step below runs only when the SonarQube secrets
+      # are configured. Without them the job passes without doing anything.
       - uses: actions/checkout@v4
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
         with:
           fetch-depth: 0
 
       - uses: actions/setup-node@v4
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: 'npm'
 
       - run: npm ci
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
 
       - name: Test (coverage for Sonar)
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
         run: npm test -- --coverage
 
       - name: SonarQube Scan
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
         uses: SonarSource/sonarqube-scan-action@v3
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
 
   docker-build:
     runs-on: ubuntu-latest
